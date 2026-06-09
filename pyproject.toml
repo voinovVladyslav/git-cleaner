@@ -5,3 +5,41 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = []
+
+[tool.ruff]
+line-length = 80
+exclude = [
+    "venv",
+    ".venv",
+    ".pytest_cache",
+    "**/alembic/**",
+    ".ruff_cache",
+    "generated", ]
+
+
+[tool.ruff.lint]
+extend-select = ["E501", "I", "N", "PT", "PL", "RUF"]
+fixable = ["ALL"]
+
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+
+venv = ".venv"
+venvPath = "."
+
+include = ["main.py"]
+exclude = [
+    "**/__pycache__",
+    ".venv",
+    ".pytest_cache",
+    "**/migrations/**",
+    ".ruff_cache",
+]
+
