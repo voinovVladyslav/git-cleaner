@@ -99,24 +99,25 @@ def main():
     ]
     cursor = 0
     hide_cursor()
-    while True:
-        clear()
-        draw(options, cursor)
-        x = get_input()
-        if x == '\x03':  # <C-C>
-            return
-        if x == '\r':
-            break
-        if x == 'j':
-            cursor = min(cursor + 1, len(options) - 1)
-        if x == 'k':
-            cursor = max(cursor - 1, 0)
-        if x == ' ':
-            options[cursor].selected = not options[cursor].selected
-
-    sys.stdout.write('done\n')
-    show_cursor()
-    sys.stdout.flush()
+    try:
+        while True:
+            clear()
+            draw(options, cursor)
+            x = get_input()
+            if x == '\x03':  # <C-C>
+                return
+            if x == '\r':
+                break
+            if x == 'j':
+                cursor = min(cursor + 1, len(options) - 1)
+            if x == 'k':
+                cursor = max(cursor - 1, 0)
+            if x == ' ':
+                options[cursor].selected = not options[cursor].selected
+        sys.stdout.write('done\n')
+    finally:
+        show_cursor()
+        sys.stdout.flush()
 
 
 if __name__ == '__main__':
