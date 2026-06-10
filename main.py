@@ -8,6 +8,9 @@ Goal:
 """
 
 import subprocess
+import sys
+import termios
+import tty
 from dataclasses import dataclass
 
 
@@ -31,6 +34,18 @@ def _parse_branch(line: bytes) -> Branch:
     )
 
 
+def get_input():
+    file_descriptor = sys.stdin.fileno()
+    old_file_descriptor = termios.tcgetattr(file_descriptor)
+    try:
+        tty.setraw(file_descriptor)
+        return sys.stdin.read(1)
+    finally:
+        termios.tcsetattr(
+            file_descriptor, termios.TCSADRAIN, old_file_descriptor
+        )
+
+
 def get_branches() -> list[Branch]:
     result = subprocess.run(
         ['git', 'branch', '-aq'],
@@ -41,9 +56,7 @@ def get_branches() -> list[Branch]:
 
 
 def main():
-    branches = get_branches()
-    for b in branches:
-        print(b)
+    get_input()
 
 
 if __name__ == '__main__':
