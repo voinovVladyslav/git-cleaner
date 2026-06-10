@@ -13,12 +13,21 @@ import termios
 import tty
 from dataclasses import dataclass
 
+ESC = '\033'
+CSI = f'{ESC}['  # ] this needed to fix vim autoidentation
+
 
 @dataclass
 class Branch:
     name: str
     remote: bool = False
     current: bool = False
+
+
+@dataclass
+class Selected:
+    value: str
+    selected: bool = False
 
 
 def _parse_branch(line: bytes) -> Branch:
@@ -55,8 +64,59 @@ def get_branches() -> list[Branch]:
     return [_parse_branch(line) for line in result.stdout.splitlines()]
 
 
+def clear() -> None:
+    sys.stdout.write(f'{CSI}2J\033[H')  # ]
+    sys.stdout.flush()
+
+
+def draw(options: list[Selected], active: int) -> None:
+    for i, o in enumerate(options):
+        prefix = '-'
+        if o.selected:
+            prefix = '+'
+        current = '*' if active == i else ' '
+        sys.stdout.write(f'{current} {prefix} {o.value}\n')
+    sys.stdout.flush()
+
+
+def move_cursor(row: int, col: int) -> None:
+    sys.stdout.write(f'{CSI}{row};{col}H')
+
+
+def hide_cursor():
+    sys.stdout.write(f'{CSI}?25l')
+
+
+def show_cursor():
+    sys.stdout.write(f'{CSI}?25h')
+
+
 def main():
-    get_input()
+    options = [
+        Selected('first option'),
+        Selected('second option'),
+        Selected('third option'),
+    ]
+    cursor = 0
+    hide_cursor()
+    while True:
+        clear()
+        draw(options, cursor)
+        x = get_input()
+        if x == '\x03':  # <C-C>
+            return
+        if x == '\r':
+            break
+        if x == 'j':
+            cursor = min(cursor + 1, len(options) - 1)
+        if x == 'k':
+            cursor = max(cursor - 1, 0)
+        if x == ' ':
+            options[cursor].selected = not options[cursor].selected
+
+    sys.stdout.write('done\n')
+    show_cursor()
+    sys.stdout.flush()
 
 
 if __name__ == '__main__':
