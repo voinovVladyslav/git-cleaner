@@ -54,6 +54,9 @@ def _render(window: curses.window, branches: list[Branch]) -> list[Branch]:
         elif ch == '\n':
             break
 
+        elif ch == 'q':
+            raise KeyboardInterrupt()
+
     return selected
 
 
