@@ -1,60 +1,79 @@
+#!/usr/bin/env python3
+
 import curses
-import logging
 
-logger = logging.getLogger()
-logger.addHandler(logging.FileHandler('logs.log'))
-logger.setLevel(logging.DEBUG)
-
-BRANCHES = [
-    'remotes/origin/main',
-    'remotes/orig/ghefjoi',
-    'feature/single',
-    'feature/second',
-    'feature/third',
-    'feature/outbound',
-    'fix/flickering',
-    'fix/calendar',
-    'fix/insert-mode',
-    'fix/users-hi-five',
-    'bug/payments',
-    'temp',
-    'jusnk',
-]
+from app.git import Branch, delete_branches, get_branches
 
 
-def _render_branches(window: curses.window, selected: list[str]):
-    for i, branch in enumerate(BRANCHES):
+def _render_branches(
+    window: curses.window,
+    branches: list[Branch],
+    selected: list[Branch],
+):
+    curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_BLACK)
+    curses.init_pair(2, curses.COLOR_RED, curses.COLOR_BLACK)
+    curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_WHITE)
+    curses.init_pair(4, curses.COLOR_RED, curses.COLOR_WHITE)
+
+    for i, branch in enumerate(branches):
         if branch in selected:
-            window.addstr(i, 1, 's')
-        else:
-            window.addstr(i, 1, ' ')
-        window.addstr(i, 3, branch)
+            if branch.remote:
+                window.addstr(i, 1, str(branch), curses.color_pair(4))
+            else:
+                window.addstr(i, 1, str(branch), curses.color_pair(3))
+        if branch not in selected:
+            if branch.remote:
+                window.addstr(i, 1, str(branch), curses.color_pair(2))
+            else:
+                window.addstr(i, 1, str(branch), curses.color_pair(1))
     window.refresh()
 
 
-def main(window: curses.window) -> None:
+def _render(window: curses.window, branches: list[Branch]) -> list[Branch]:
     window.clear()
     ch = ''
     cursor = 0
 
-    selected: list[str] = []
+    selected: list[Branch] = []
     while True:
-        _render_branches(window, selected)
+        _render_branches(window, branches, selected)
         window.move(cursor, 1)
-        ch = chr(window.getch())
+        key = window.getch()
+        ch = chr(key)
+
         if ch == 'j':
-            cursor = min(cursor + 1, len(BRANCHES) - 1)
+            cursor = min(cursor + 1, len(branches) - 1)
         elif ch == 'k':
             cursor = max(cursor - 1, 0)
         elif ch == ' ':
-            branch = BRANCHES[cursor]
+            branch = branches[cursor]
             if branch in selected:
                 selected.remove(branch)
             else:
                 selected.append(branch)
+        elif ch == '\n':
+            break
+
+    return selected
 
 
+def main() -> None:
+    branches = [b for b in get_branches() if not b.current]
+    if not branches:
+        print('no branches found')
+        return
+    selected = curses.wrapper(
+        lambda window: _render(
+            window=window,
+            branches=branches,
+        )
+    )
+    deleted = delete_branches(selected)
+    print('deleted:', deleted)
 
 
 if __name__ == '__main__':
-    curses.wrapper(main)
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

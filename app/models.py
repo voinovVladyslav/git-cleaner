@@ -7,8 +7,7 @@ class Branch:
     remote: bool = False
     current: bool = False
 
+    def __str__(self) -> str:
+        return self.name
 
-@dataclass
-class Selectable:
-    value: Branch
-    selected: bool = False
+
